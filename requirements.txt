@@ -1,0 +1,19 @@
+# Python 3.12.9
+# Install: pip install -r requirements.txt
+
+# Training / evaluation (p2 - p5)
+torch==2.15.0
+numpy==1.26.4
+pandas==3.0.3
+scikit-learn==1.9.1
+matplotlib==3.11.2
+pillow==12.2.0
+
+# Keypoint extraction + post-processing (p1, p1_2)
+mediapipe==0.10.21
+opencv-python==4.11.0.86
+scipy==1.17.1
+pytubefix==11.4.0
+
+# 3D demo viewer (p4)
+viser==1.1.1

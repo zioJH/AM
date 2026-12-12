@@ -1,0 +1,13 @@
+clip,true,predicted,windows,confidence,correct
+hyunmoon_aed_pad_01.npz,aed_pad,aed_pad,15,0.954,O
+royallife_aed_pad_01.npz,aed_pad,aed_pad,7,1.000,O
+royallife_aed_pad_02.npz,aed_pad,aed_pad,3,1.000,O
+hyunmoon_check_response_01.npz,check_response,compression,13,0.924,X
+royallife_check_response_01.npz,check_response,aed_pad,2,0.967,X
+royallife_check_response_02.npz,check_response,aed_pad,3,0.998,X
+hyunmoon_compression_01.npz,compression,compression,30,1.000,O
+royallife_compression_01.npz,compression,aed_pad,32,0.509,X
+royallife_compression_02.npz,compression,check_response,21,0.689,X
+hyunmoon_rescue_breath_01.npz,rescue_breath,rescue_breath,6,1.000,O
+royallife_rescue_breath_01.npz,rescue_breath,rescue_breath,3,0.952,O
+royallife_rescue_breath_02.npz,rescue_breath,rescue_breath,8,0.952,O

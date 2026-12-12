@@ -1,0 +1,4 @@
+Test windows: 143
+Window-level accuracy: 0.5385
+Test clips: 12
+Clip-level accuracy (avg prob over windows): 0.5833
