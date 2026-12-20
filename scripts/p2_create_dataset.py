@@ -1,189 +1,48 @@
+"""
+p2: keypoints -> windows (X) and labels (y) for the baseline and the final model.
 
-from pathlib import Path
+Input pipeline of each model is defined in run_experiments.EXPERIMENTS, and
+results/final_config.json names which experiment is the final model.
+
+Run:  python scripts/p2_create_dataset.py
+Out:  data/dataset/{baseline,final}_{train,test}.npz, data/dataset/labels.json
+"""
 import json
-import pandas as pd
+import sys
+from pathlib import Path
+
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
-INPUT_DIR = ROOT / "data" / "raw_keypoints"
-OUTPUT_DIR = ROOT / "data" / "dataset"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import DATA, LABELS, RESULTS, TEST_B_DIR, TEST_DIR, TRAIN_DIR, build_dataset, inference_config, load_segments  # noqa: E402
+from run_experiments import EXPERIMENTS  # noqa: E402
 
-SEQ_LENGTH = 30
-STRIDE = 15
-VAL_RATIO = 0.2
-SEED = 42
-
-OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-def load_raw_keypoints(path):
-    if path.suffix == ".npy":
-        # Processed keypoints: (T, 33, 3)
-        motion = np.load(path)
-
-        if motion.ndim == 3 and motion.shape[1:] == (33, 3):
-            return motion
-
-        raise ValueError(f"Invalid processed data shape: {motion.shape}")
-
-    elif path.suffix == ".npz":
-        # Raw keypoints: (T * 33, 6)
-        data = np.load(path, allow_pickle=True)["data"]
-
-        df = pd.DataFrame(
-            data,
-            columns=["frame", "landmark", "x", "y", "z", "visibility"]
-        )
-
-        pts_seq = []
-
-        for _, group in df.groupby("frame"):
-            group = group.sort_values("landmark")
-            pts = group[["x", "y", "z"]].values
-            pts_seq.append(pts)
-
-        return np.array(pts_seq)
-
-def create_sequences(motion):
-    """
-    motion: (T, 33, 3)
-    return: (N, SEQ_LENGTH, 99)
-    """
-    if motion.ndim != 3 or motion.shape[1:] != (33, 3):
-        raise ValueError(f"Invalid motion shape: {motion.shape}")
-
-    if not np.isfinite(motion).all():
-        raise ValueError("Motion contains NaN or Inf")
-
-    sequences = []
-
-    for start in range(0, len(motion) - SEQ_LENGTH + 1, STRIDE):
-        clip = motion[start:start + SEQ_LENGTH]
-        sequences.append(clip.reshape(SEQ_LENGTH, 99))
-
-    return sequences
+OUT = DATA / "dataset"
 
 
-def source_name(path):
-    """
-    'kcoast_compression_02.npz' -> 'kcoast'
-    Clips cut from the same YouTube video share this prefix.
-    """
-    stem = path.stem
-    for cls in ("check_response", "compression", "rescue_breath", "aed_pad"):
-        token = f"_{cls}_"
-        if token in stem:
-            return stem.split(token)[0]
-    return stem.rsplit("_", 1)[0]
+def final_config():
+    with open(RESULTS / "final_config.json", encoding="utf-8") as f:
+        return json.load(f)
 
 
-def split_video_paths(paths, rng):
-    """
-    Split by source video, not by individual sequence or clip.
-    All clips from the same YouTube video go to the same split,
-    so the validation set never contains a person/scene seen in training.
-    """
-    paths = list(paths)
-    groups = sorted({source_name(p) for p in paths})
-    rng.shuffle(groups)
-
-    if len(groups) < 2:
-        raise ValueError(
-            "Each class needs at least two source videos "
-            "for train/validation splitting."
-        )
-
-    n_val = max(1, round(len(groups) * VAL_RATIO))
-    n_val = min(n_val, len(groups) - 1)
-    val_groups = set(groups[:n_val])
-
-    train_paths = [p for p in paths if source_name(p) not in val_groups]
-    val_paths = [p for p in paths if source_name(p) in val_groups]
-    return train_paths, val_paths
-
-
-def build_dataset():
-    rng = np.random.default_rng(SEED)
-
-    class_dirs = sorted(
-        p for p in INPUT_DIR.iterdir() if p.is_dir()
-    )
-
-    if not class_dirs:
-        raise RuntimeError(f"No class folders found: {INPUT_DIR}")
-
-    labels = {
-        class_dir.name: i
-        for i, class_dir in enumerate(class_dirs)
-    }
-
-    X_train, y_train = [], []
-    X_val, y_val = [], []
-
-    for class_dir in class_dirs:
-        label = labels[class_dir.name]
-        # paths = sorted(class_dir.glob("*.npy"))
-        paths = sorted(list(class_dir.glob("*.npz")) +
-    list(class_dir.glob("*.npy")))
-
-        train_paths, val_paths = split_video_paths(paths, rng)
-
-        print(f"\nClass: {class_dir.name}")
-        print(f"  Train clips: {len(train_paths)}")
-        print(f"  Val clips:   {len(val_paths)} "
-              f"({sorted({source_name(p) for p in val_paths})})")
-
-        for split, selected_paths in [
-            ("train", train_paths),
-            ("val", val_paths),
-        ]:
-            for path in selected_paths:
-                motion = load_raw_keypoints(path)
-                
-                # TODO (Optional):
-                # 1. Design custom input features from motion data
-                #    (e.g., joint angles, distances, or velocities).
-                #
-                # 2. Generate labels directly from motion data
-                #    instead of using folder names.
-                
-                sequences = create_sequences(motion)
-
-                if not sequences:
-                    print(f"  Skipped (too short): {path.name}")
-                    continue
-
-                if split == "train":
-                    X_train.extend(sequences)
-                    y_train.extend([label] * len(sequences))
-                else:
-                    X_val.extend(sequences)
-                    y_val.extend([label] * len(sequences))
-
-    if not X_train or not X_val:
-        raise RuntimeError(
-            "No valid training or validation sequences were created."
-        )
-
-    X_train = np.asarray(X_train, dtype=np.float32)
-    X_val = np.asarray(X_val, dtype=np.float32)
-    y_train = np.asarray(y_train, dtype=np.int64)
-    y_val = np.asarray(y_val, dtype=np.int64)
-
-    np.save(OUTPUT_DIR / "X_train.npy", X_train)
-    np.save(OUTPUT_DIR / "y_train.npy", y_train)
-    np.save(OUTPUT_DIR / "X_val.npy", X_val)
-    np.save(OUTPUT_DIR / "y_val.npy", y_val)
-
-    with open(OUTPUT_DIR / "labels.json", "w", encoding="utf-8") as f:
-        json.dump(labels, f, indent=2, ensure_ascii=False)
-
-    print("\nDataset created successfully!")
-    print("X_train:", X_train.shape)
-    print("y_train:", y_train.shape)
-    print("X_val:  ", X_val.shape)
-    print("y_val:  ", y_val.shape)
-    print("Labels: ", labels)
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    with open(OUT / "labels.json", "w", encoding="utf-8") as f:
+        json.dump({c: i for i, c in enumerate(LABELS)}, f, indent=2)
+    conf = final_config()
+    splits = {"train": TRAIN_DIR, "test": TEST_DIR}
+    if TEST_B_DIR.exists() and any(TEST_B_DIR.glob("*/*.npz")):
+        splits["test_b"] = TEST_B_DIR
+    for role in ("baseline", "final"):
+        cfg = EXPERIMENTS[conf[role]]
+        for split, folder in splits.items():
+            segs = load_segments(folder)
+            use = inference_config(cfg) if (role == "final" and split != "train") else cfg
+            X, y, g, s = build_dataset(segs, use)
+            names = np.array([segs[i].name for i in s])
+            np.savez_compressed(OUT / f"{role}_{split}.npz", X=X, y=y, video=g, clip=names)
+            print(f"{role:8s} {split:6s} ({conf[role]}): X {X.shape}, classes {np.bincount(y, minlength=4)}")
 
 
 if __name__ == "__main__":
-    build_dataset()
+    main()

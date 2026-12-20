@@ -1,0 +1,10 @@
+                precision    recall  f1-score   support
+
+       aed_pad      0.231     0.273     0.250        11
+check_response      0.000     0.000     0.000        11
+   compression      1.000     0.077     0.143        13
+ rescue_breath      0.488     0.955     0.646        22
+
+      accuracy                          0.439        57
+     macro avg      0.430     0.326     0.260        57
+  weighted avg      0.461     0.439     0.330        57

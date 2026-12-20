@@ -1,0 +1,50 @@
+{
+  "baseline_test": {
+    "acc": 0.5034965034965035,
+    "balanced": 0.5903614457831325,
+    "recall_aed_pad": 1.0,
+    "recall_check_response": 0.0,
+    "recall_compression": 0.3614457831325301,
+    "recall_rescue_breath": 1.0,
+    "clip_acc": 0.5833333333333334,
+    "n_windows": 143,
+    "n_clips": 12,
+    "experiment": "E0 baseline"
+  },
+  "baseline_test_b": {
+    "acc": 0.2826086956521739,
+    "balanced": 0.20238095238095238,
+    "recall_aed_pad": 0.0,
+    "recall_check_response": 0.0,
+    "recall_compression": 0.2857142857142857,
+    "recall_rescue_breath": 0.5238095238095238,
+    "clip_acc": 0.2727272727272727,
+    "n_windows": 46,
+    "n_clips": 11,
+    "experiment": "E0 baseline"
+  },
+  "final_test": {
+    "acc": 0.875,
+    "balanced": 0.760233918128655,
+    "recall_aed_pad": 0.7777777777777778,
+    "recall_check_response": 0.2631578947368421,
+    "recall_compression": 1.0,
+    "recall_rescue_breath": 1.0,
+    "clip_acc": 0.9166666666666666,
+    "n_windows": 160,
+    "n_clips": 12,
+    "experiment": "E9 +motion"
+  },
+  "final_test_b": {
+    "acc": 0.43859649122807015,
+    "balanced": 0.32604895104895104,
+    "recall_aed_pad": 0.2727272727272727,
+    "recall_check_response": 0.0,
+    "recall_compression": 0.07692307692307693,
+    "recall_rescue_breath": 0.9545454545454546,
+    "clip_acc": 0.36363636363636365,
+    "n_windows": 57,
+    "n_clips": 11,
+    "experiment": "E9 +motion"
+  }
+}

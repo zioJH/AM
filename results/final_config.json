@@ -1,0 +1,9 @@
+{
+  "baseline": "E0 baseline",
+  "final": "E9 +motion",
+  "rule": "final = highest mean leave-one-video-out CV balanced accuracy (3 seeds); test A is never used for selection",
+  "inference": {
+    "gaps": true
+  },
+  "inference_note": "E12 showed that missing-frame handling does not change training (16 missing frames in the training set; CV difference within seed noise), so the E9 model is kept and missing frames are handled only when windows are built for prediction (test splits, p4, p6)."
+}

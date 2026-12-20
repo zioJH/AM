@@ -1,0 +1,20 @@
+{
+  "experiment": "E9 +motion",
+  "config": {
+    "model": "cnn",
+    "seq_len": 30,
+    "post": true,
+    "fps30": true,
+    "upper": true,
+    "norm": true,
+    "mirror": true,
+    "balance": true,
+    "motion": true
+  },
+  "input_shape": [
+    30,
+    18,
+    3
+  ],
+  "seed": 0
+}

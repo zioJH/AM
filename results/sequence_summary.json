@@ -1,0 +1,52 @@
+{
+  "experiment": "E9 +motion",
+  "stay": 0.95,
+  "test": {
+    "windows": 160,
+    "raw": {
+      "acc": 0.875,
+      "balanced": 0.76,
+      "recall_aed_pad": 0.778,
+      "recall_check_response": 0.263,
+      "recall_compression": 1.0,
+      "recall_rescue_breath": 1.0
+    },
+    "smoothed": {
+      "acc": 0.887,
+      "balanced": 0.783,
+      "recall_aed_pad": 0.815,
+      "recall_check_response": 0.316,
+      "recall_compression": 1.0,
+      "recall_rescue_breath": 1.0
+    },
+    "skip_test_windows": 141,
+    "skip_test_check_raw": 4,
+    "skip_test_check_smoothed": 3,
+    "skip_test_acc_raw": 0.957,
+    "skip_test_acc_smoothed": 0.965
+  },
+  "test_b": {
+    "windows": 57,
+    "raw": {
+      "acc": 0.439,
+      "balanced": 0.326,
+      "recall_aed_pad": 0.273,
+      "recall_check_response": 0.0,
+      "recall_compression": 0.077,
+      "recall_rescue_breath": 0.955
+    },
+    "smoothed": {
+      "acc": 0.421,
+      "balanced": 0.303,
+      "recall_aed_pad": 0.182,
+      "recall_check_response": 0.0,
+      "recall_compression": 0.077,
+      "recall_rescue_breath": 0.955
+    },
+    "skip_test_windows": 46,
+    "skip_test_check_raw": 0,
+    "skip_test_check_smoothed": 0,
+    "skip_test_acc_raw": 0.543,
+    "skip_test_acc_smoothed": 0.522
+  }
+}

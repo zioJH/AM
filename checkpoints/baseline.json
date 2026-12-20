@@ -1,0 +1,13 @@
+{
+  "experiment": "E0 baseline",
+  "config": {
+    "model": "mlp",
+    "seq_len": 30
+  },
+  "input_shape": [
+    30,
+    33,
+    3
+  ],
+  "seed": 0
+}
