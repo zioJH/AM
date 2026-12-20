@@ -17,6 +17,8 @@ Experiment chain E0 -> E12 (each experiment changes ONE thing).
                     (added after the written exam, targets check vs compression)
   E12 + gaps        E9 + missing-frame handling: gaps <= 0.5 s interpolated,
                     longer gaps cut the clip (no window across a gap)
+  A1-A3 ablation    E9 with 30 fps / upper body / normalisation removed again
+                    (run: python scripts/run_experiments.py A1 A2 A3)
 
 Evaluation: leave-one-video-out cross-validation over the 20 training
 videos (selection is made ONLY on this), 3 seeds. Test A is evaluated by
@@ -59,6 +61,11 @@ EXPERIMENTS = {
     "E10 2s window": {**E6, "model": "cnn", "motion": True, "seq_len": 60},
     "E11 +hand":     {**E6, "model": "cnn", "motion": True, "hand": True},
     "E12 +gaps":     {**E6, "model": "cnn", "motion": True, "gaps": True},
+    # ablation: the final model (E9) with ONE preprocessing step removed. E2-E4 lowered CV
+    # when they were added one by one, so this checks whether each is still needed at the end.
+    "A1 -30fps":     {**E6, "model": "cnn", "motion": True, "fps30": False},
+    "A2 -upper":     {**E6, "model": "cnn", "motion": True, "upper": False},
+    "A3 -norm":      {**E6, "model": "cnn", "motion": True, "norm": False},
 }
 OUT = RESULTS / "experiments"
 

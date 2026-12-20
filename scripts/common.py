@@ -29,6 +29,7 @@ TARGET_FPS = 30.0
 STRIDE = 15
 UPPER = [0, 11, 12, 13, 14, 15, 16, 23, 24]   # nose, shoulders, elbows, wrists, hips
 MIRROR = [0, 2, 1, 4, 3, 6, 5, 8, 7]          # left/right swap inside UPPER
+MIRROR33 = [0, 4, 5, 6, 1, 2, 3, 8, 7, 10, 9] + [j for a in range(11, 33, 2) for j in (a + 1, a)]  # all 33 joints
 # Motion channels: displacement from the window's mean pose. In normalised
 # coordinates it is about 9 times smaller than the pose itself (std 0.058 vs
 # 0.517 on the training windows), so it is scaled up to the same size.
@@ -85,15 +86,16 @@ def resample(seq, fps, target=TARGET_FPS):
     return out.reshape(n, *seq.shape[1:])
 
 
-def normalize(clip):
+def normalize(clip, idx=(1, 2, 7, 8)):
     """clip: (T, 9, 3) in UPPER order.
     Hip centre (window mean) -> origin, torso length -> 1, and rotate around the
     vertical axis so the shoulder line points along x. Window means (not
     per-frame values) are used, so the motion inside the window is kept."""
-    hip = clip[:, 7:9].mean(axis=(0, 1))
-    shoulder = clip[:, 1:3].mean(axis=(0, 1))
+    ls, rs, lh, rh = idx                     # (1, 2, 7, 8) in UPPER order, (11, 12, 23, 24) for 33 joints
+    hip = clip[:, [lh, rh]].mean(axis=(0, 1))
+    shoulder = clip[:, [ls, rs]].mean(axis=(0, 1))
     scale = np.linalg.norm(shoulder - hip) + 1e-6
-    v = (clip[:, 1] - clip[:, 2]).mean(axis=0)
+    v = (clip[:, ls] - clip[:, rs]).mean(axis=0)
     angle = np.arctan2(v[2], v[0])
     c, s = np.cos(angle), np.sin(angle)
     rot = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
@@ -160,7 +162,8 @@ def make_windows(seg, cfg, return_starts=False):
     if cfg.get("upper"):
         wins = wins[:, :, UPPER]
     if cfg.get("norm"):
-        wins = np.stack([normalize(w) for w in wins])
+        idx = (1, 2, 7, 8) if wins.shape[2] == 9 else (11, 12, 23, 24)
+        wins = np.stack([normalize(w, idx) for w in wins])
     if cfg.get("motion"):
         disp = (wins - wins.mean(axis=1, keepdims=True)) * MOTION_SCALE
         wins = np.concatenate([wins, disp], axis=2)          # (n, T, 18, 3): pose + motion
@@ -202,14 +205,19 @@ def build_dataset(segments, cfg):
 
 
 def mirrored(X):
-    """Left/right flip: negate x and swap left/right joints (UPPER only).
-    With motion channels the 9 pose joints and the 9 motion joints are swapped alike."""
-    idx = MIRROR if X.shape[2] == 9 else MIRROR + [9 + i for i in MIRROR]
-    if X.shape[2] == 19:
-        idx = idx + [18]                     # hand features are left/right symmetric
+    """Left/right flip: negate x and swap left/right joints.
+    Works for 9 (UPPER) or 33 joints, with motion channels (x2) and hand features (+1)."""
+    J = X.shape[2]
+    base = 33 if J in (33, 66) else 9
+    m = MIRROR33 if base == 33 else MIRROR
+    idx = list(m)
+    if J >= 2 * base:
+        idx += [base + i for i in m]
+    if J == 2 * base + 1:
+        idx += [2 * base]                    # hand features are left/right symmetric
     Y = X[:, :, idx].copy()
     Y[..., 0] *= -1
-    if X.shape[2] == 19:
+    if J == 19:
         Y[:, :, 18, 0] *= -1                 # wrist distance is not an x coordinate
     return Y
 
@@ -218,8 +226,10 @@ def static(X):
     """Motion test: replace every frame of a window by the window's mean pose.
     Motion channels (if any) become zero, exactly as they would for a still pose."""
     S = np.repeat(X.mean(axis=1, keepdims=True), X.shape[1], axis=1)
-    if X.shape[2] >= 18:
+    if X.shape[2] in (18, 19):
         S[:, :, 9:18] = 0.0
+    if X.shape[2] == 66:
+        S[:, :, 33:] = 0.0
     if X.shape[2] == 19:
         S[:, :, 18, 2] = 0.0                 # no rhythm in a still pose
     return S

@@ -115,6 +115,17 @@ Training adds left/right mirror augmentation and class-balanced sampling.
 | E11 | E9 + hand features (wrist distance, wrist height, 2 Hz rhythm) | 0.719 | 0.609 | 0.39 | 0.854 |
 | E12 | E9 + missing-frame handling (gaps ≤ 0.5 s interpolated, longer gaps cut the clip) | 0.700 | 0.587 | 0.40 | 0.848 |
 
+**Ablation (A1-A3):** E2-E4 lowered CV slightly when they were added one by one, so each step was removed again from the final model (E9):
+
+| Removed from E9 | CV balanced acc | Change | CV recall check |
+|---|---|---|---|
+| nothing (E9) | 0.730 | | 0.48 |
+| 30 fps resampling (A1) | 0.676 | −0.054 | 0.43 |
+| upper body only (A2) | 0.668 | −0.062 | 0.34 |
+| normalisation (A3) | 0.697 | −0.033 | 0.27 |
+
+Every step is needed in the final model; the drops while adding them were an effect of the order.
+
 E12 changes only 2 of 984 training windows (16 missing frames), so the E9 model is kept (CV rule) and missing frames are handled only when windows are built for prediction (`"inference"` in `results/final_config.json`).
 
 **E13 · CPR order smoothing** (`scripts/p6_sequence.py`, no training): an HMM over the window probabilities of a whole session (stay 0.95 per window, check_response first, going back to check_response unlikely). The values come from the CPR procedure, not from test results.
